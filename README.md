@@ -2,7 +2,7 @@
 
 Collect recent posts from a list of X/Twitter accounts, ask Claude to produce an evidence-oriented Chinese intelligence report, render it as Markdown + single-file HTML, and send the result to Feishu/Lark.
 
-This repository is a self-contained Claude Code plugin-style automation project. It includes the X/Twitter collector, Claude analysis scripts, Feishu/Lark delivery scripts, and optional macOS `launchd` scheduling.
+This repository is a self-contained Claude Code plugin-style automation project. It is designed to run as a **daily scheduled task**: collect posts, analyze them, render the report, and optionally deliver it to Feishu/Lark automatically. It includes the X/Twitter collector, Claude analysis scripts, Feishu/Lark delivery scripts, and macOS `launchd` scheduling helpers.
 
 ## Demo
 
@@ -55,6 +55,8 @@ python3 -m pip install -r requirements.txt
 
 ## Quick start
 
+This project is meant to become a **daily scheduled digest job**. First run it manually to verify your X cookie, Claude CLI, and optional Feishu/Lark delivery; then install the scheduler so the digest runs automatically every day.
+
 ```bash
 git clone https://github.com/pivoine-maker/x-twitter-daily-digest.git
 cd x-twitter-daily-digest
@@ -90,6 +92,12 @@ scripts/x_daily_run_once.sh
 ```
 
 By default, `recipient.type` is `none`, so the real run only writes local Markdown/HTML reports under `workdir/` and does not require Feishu/Lark. Configure Feishu/Lark only if you want bot delivery.
+
+After the manual run succeeds, enable the daily scheduled task on macOS:
+
+```bash
+scripts/install-launchd.sh
+```
 
 ## Configuration
 
@@ -148,7 +156,8 @@ Key fields:
 - `claude.command`: Claude Code CLI command, usually `claude`.
 - `claude.model`: Claude model ID used by the analyzer.
 - `claude.auth_env_file`: optional env file used only when `analysis.backend = "api"`.
-- `schedule.collect`: daily macOS `launchd` time. The current scheduler runs collect → analyze → send as one job.
+- `schedule.collect`: daily macOS `launchd` time for the scheduled task. The current scheduler runs collect → analyze → send as one job.
+- `schedule.send`: reserved for compatibility with earlier config shapes; the current scheduled task uses `schedule.collect` as the single daily run time.
 
 `config/config.json` and `workdir/` are intentionally ignored by Git.
 
@@ -316,9 +325,9 @@ scripts/x_daily_run_once.sh --dry-run
 scripts/x_daily_run_once.sh
 ```
 
-## Scheduling with launchd on macOS
+## Daily Scheduled Task with macOS launchd
 
-Install a daily job:
+Install a daily scheduled task:
 
 ```bash
 scripts/install-launchd.sh
