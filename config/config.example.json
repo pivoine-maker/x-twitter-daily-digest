@@ -12,7 +12,7 @@
     "id": "ou_xxx_or_oc_xxx"
   },
   "analysis": {
-    "backend": "api",
+    "backend": "cli",
     "max_tokens": 16000,
     "effort": "high"
   },
@@ -20,7 +20,7 @@
     "command": "claude",
     "model": "claude-opus-4-8",
     "timeout_seconds": 3600,
-    "auth_env_file": "./workdir/anthropic.env"
+    "auth_env_file": ""
   },
   "schedule": {
     "collect": { "hour": 8, "minute": 17 },

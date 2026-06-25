@@ -43,11 +43,11 @@ Edit `config/config.json`:
 - `days`, `max_pages`, `sleep`, `retry_wait`, `prefix`: collection controls.
 - `recipient.type`: `user` or `chat`.
 - `recipient.id`: Feishu/Lark `ou_...` user ID or `oc_...` chat ID.
-- `analysis.backend`: `api` by default; use `cli` only when intentionally depending on Claude Code CLI login.
-- `analysis.max_tokens`, `analysis.effort`: Claude API analysis output/depth controls.
+- `analysis.backend`: `cli` by default; `api` is optional for advanced users.
+- `analysis.max_tokens`, `analysis.effort`: API backend output/depth controls; CLI backend ignores these.
 - `claude.command`: Claude Code CLI path for `analysis.backend = cli`.
 - `claude.model`: Claude model ID; default to `claude-opus-4-8`.
-- `claude.auth_env_file`: optional env file sourced before analysis; use it for `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` in launchd jobs.
+- `claude.auth_env_file`: optional env file used only when `analysis.backend = "api"`.
 - `schedule.collect`: local launchd time. The scheduler runs collect -> analyze -> send in one job.
 
 ## Daily Flow
@@ -63,7 +63,7 @@ Edit `config/config.json`:
 `x_daily_analyze.sh`:
 
 1. Verifies the digest Markdown and raw JSON are present.
-2. Calls the configured analysis backend: Anthropic API by default, Claude CLI only if `analysis.backend = cli`.
+2. Calls the configured analysis backend: Claude Code CLI by default, optional Anthropic API if `analysis.backend = api`.
 3. Uses `prompts/daily_analysis_prompt.md`.
 4. Writes `<workdir>/<prefix>_analysis_YYYYMMDD.md`, `<workdir>/<prefix>_analysis_latest.md`, and HTML equivalents.
 5. Writes `<workdir>/state/latest_analysis.json`.
@@ -100,7 +100,7 @@ The final report is delivered through a Feishu/Lark bot. `x_daily_send.sh` uploa
 - Then inspect the `log_path` recorded in the failing state file.
 - Check `launchd_collect.err.log` for scheduler-level errors.
 - If collection fails, verify `input`, `cookie_file`, and X rate-limit status.
-- If analysis fails, verify `analysis.backend`, `claude.auth_env_file`/Anthropic credentials, model access, and that digest/raw files are non-empty.
+- If analysis fails, verify `analysis.backend`, Claude CLI login/command path, model access, and that digest/raw files are non-empty. For API backend, also verify `claude.auth_env_file` and Anthropic credentials.
 - If sending fails, run `lark-cli doctor` and verify bot/user permissions.
 
 ## Safety

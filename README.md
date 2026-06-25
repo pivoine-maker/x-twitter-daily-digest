@@ -23,7 +23,7 @@ This repository is a self-contained Claude Code plugin-style automation project.
 - `prompts/daily_analysis_prompt.md` — Claude analysis instructions.
 - `scripts/x_recent_posts_collect.py` — bundled X/Twitter recent-post collector.
 - `scripts/x_daily_collect.sh` — run collection and write state.
-- `scripts/x_daily_analyze_api.py` — Anthropic API analysis backend.
+- `scripts/x_daily_analyze_api.py` — optional Anthropic API analysis backend for advanced users.
 - `scripts/x_daily_analyze.sh` — generate Markdown + HTML analysis.
 - `scripts/x_daily_send.sh` — validate today's outputs, upload HTML, and send Feishu/Lark link.
 - `scripts/x_daily_run_once.sh` — run collection, analysis, and send once.
@@ -39,9 +39,8 @@ This repository is a self-contained Claude Code plugin-style automation project.
 - Python 3.10+.
 - Python packages in `requirements.txt`:
   - `requests`
-  - `anthropic`
+- Claude Code CLI installed and logged in.
 - `lark-cli` configured for Feishu/Lark upload and bot messaging.
-- An Anthropic API key, unless you intentionally use the Claude CLI backend.
 - An authenticated X.com browser cookie for best collection results.
 
 Install Python dependencies:
@@ -56,6 +55,7 @@ python3 -m pip install -r requirements.txt
 git clone https://github.com/pivoine-maker/x-twitter-daily-digest.git
 cd x-twitter-daily-digest
 python3 -m pip install -r requirements.txt
+claude /login
 scripts/setup.sh
 ```
 
@@ -65,7 +65,6 @@ scripts/setup.sh
 config/config.json
 workdir/handles.md        # prefilled from examples/handles.md; review/delete/add accounts as needed
 workdir/x_cookie_header.txt
-workdir/anthropic.env
 ```
 
 Validate config:
@@ -111,7 +110,7 @@ The default example uses paths relative to the repository root:
     "id": "ou_xxx_or_oc_xxx"
   },
   "analysis": {
-    "backend": "api",
+    "backend": "cli",
     "max_tokens": 16000,
     "effort": "high"
   },
@@ -119,7 +118,7 @@ The default example uses paths relative to the repository root:
     "command": "claude",
     "model": "claude-opus-4-8",
     "timeout_seconds": 3600,
-    "auth_env_file": "./workdir/anthropic.env"
+    "auth_env_file": ""
   },
   "schedule": {
     "collect": { "hour": 8, "minute": 17 },
@@ -139,9 +138,10 @@ Key fields:
 - `retry_wait`: delay after rate-limit errors.
 - `recipient.type`: `user` or `chat`.
 - `recipient.id`: Feishu/Lark `ou_...` user ID or `oc_...` chat ID.
-- `analysis.backend`: `api` or `cli`.
+- `analysis.backend`: `cli` by default. `api` is optional for advanced users.
+- `claude.command`: Claude Code CLI command, usually `claude`.
 - `claude.model`: Claude model ID used by the analyzer.
-- `claude.auth_env_file`: environment file containing `ANTHROPIC_API_KEY`.
+- `claude.auth_env_file`: optional env file used only when `analysis.backend = "api"`.
 - `schedule.collect`: daily macOS `launchd` time. The current scheduler runs collect → analyze → send as one job.
 
 `config/config.json` and `workdir/` are intentionally ignored by Git.
@@ -202,30 +202,51 @@ chmod 600 workdir/x_cookie_header.txt
 
 You can force guest mode with an empty `cookie_file`, but guest mode is often more rate-limited and incomplete.
 
-## Anthropic / Claude setup
+## Claude setup
 
-Default backend is `analysis.backend = "api"`, using the official Anthropic Python SDK. Create `workdir/anthropic.env`:
+Default backend is `analysis.backend = "cli"`, using your local Claude Code CLI login. No Anthropic API key is required.
+
+Install Claude Code if needed, then log in:
 
 ```bash
-ANTHROPIC_API_KEY=REPLACE_WITH_YOUR_ANTHROPIC_API_KEY
+claude /login
 ```
 
-Then:
+The analysis step runs roughly as:
 
 ```bash
+claude --add-dir "$workdir" --model "$model" -p "$prompt"
+```
+
+Make sure the same shell or scheduled job environment can find the `claude` command. If `claude` is not on PATH, set an absolute path in `config/config.json`:
+
+```json
+"claude": {
+  "command": "/absolute/path/to/claude",
+  "model": "claude-opus-4-8",
+  "timeout_seconds": 3600,
+  "auth_env_file": ""
+}
+```
+
+### Optional: Anthropic API backend
+
+Advanced users can still use the API backend by setting `analysis.backend = "api"`, installing the SDK, and providing an env file:
+
+```bash
+python3 -m pip install anthropic
+cat > workdir/anthropic.env <<'EOF'
+ANTHROPIC_API_KEY=REPLACE_WITH_YOUR_ANTHROPIC_API_KEY
+EOF
 chmod 600 workdir/anthropic.env
 ```
 
-The script also accepts `ANTHROPIC_AUTH_TOKEN`, but a static API key is better for unattended jobs.
-
-If you prefer Claude Code CLI instead of the API, set:
+Then set:
 
 ```json
-"analysis": { "backend": "cli" },
-"claude": { "command": "claude" }
+"analysis": { "backend": "api" },
+"claude": { "auth_env_file": "./workdir/anthropic.env" }
 ```
-
-CLI mode depends on your local Claude Code login/session and is less suitable for `launchd` jobs.
 
 ## Feishu/Lark setup
 
@@ -345,9 +366,10 @@ Check:
 
 - `workdir/state/latest_analysis.json`
 - the `log_path` in that state file
-- `workdir/anthropic.env`
+- whether `claude /login` has been completed
+- whether `claude.command` is on PATH or set to an absolute path
 - model access for `claude.model`
-- whether `anthropic` is installed
+- if using `analysis.backend = "api"`, whether `anthropic` is installed and `claude.auth_env_file` exists
 
 ### Send fails
 

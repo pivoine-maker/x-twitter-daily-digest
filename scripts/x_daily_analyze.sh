@@ -10,7 +10,7 @@ CLAUDE_COMMAND=$(json_get_default claude.command "claude")
 CLAUDE_MODEL=$(json_get_default claude.model "claude-opus-4-8")
 CLAUDE_TIMEOUT_SECONDS=$(json_get_default claude.timeout_seconds "3600")
 CLAUDE_AUTH_ENV_FILE=$(json_get_default claude.auth_env_file "")
-ANALYSIS_BACKEND=$(json_get_default analysis.backend "api")
+ANALYSIS_BACKEND=$(json_get_default analysis.backend "cli")
 ANALYSIS_MAX_TOKENS=$(json_get_default analysis.max_tokens "16000")
 ANALYSIS_EFFORT=$(json_get_default analysis.effort "high")
 PROMPT_FILE="${PLUGIN_ROOT}/prompts/daily_analysis_prompt.md"
@@ -285,7 +285,7 @@ PY
   echo "config=$CONFIG"
   echo "backend=$ANALYSIS_BACKEND model=$CLAUDE_MODEL workdir=$WORKDIR digest=$DIGEST_MD raw=$RAW_JSON output=$ANALYSIS_MD"
 
-  if ! load_claude_auth_env; then
+  if [[ "$ANALYSIS_BACKEND" == "api" ]] && ! load_claude_auth_env; then
     write_state failed "missing Claude auth env file"
     exit 1
   fi
