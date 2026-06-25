@@ -226,12 +226,23 @@ CLI mode depends on your local Claude Code login/session and is less suitable fo
 
 ## Feishu/Lark setup
 
-This project uses `lark-cli` for:
+The final report is delivered through a Feishu/Lark bot. This is not optional if you use `x_daily_send.sh` or `x_daily_run_once.sh`: the sender uploads the generated HTML report to Drive, then sends the Drive link through the bot.
 
-- Uploading the HTML report to Drive as the current user.
-- Sending a link message as a bot to a user or chat.
+This project uses `lark-cli` for two different identities:
 
-Install and authenticate `lark-cli` according to its own documentation. Then set in `config/config.json`:
+- `lark-cli drive +upload --as user` uploads the HTML report to Drive as the authenticated user.
+- `lark-cli im +messages-send --as bot` sends the final link message as your Feishu/Lark bot.
+
+Before running a real send, make sure all of the following are true:
+
+1. You have created or selected a Feishu/Lark custom app / bot.
+2. The bot has permission to send messages to the target user or chat.
+3. If `recipient.type = "chat"`, the bot has been added to that group chat.
+4. `lark-cli` is authenticated/configured for both user Drive upload and bot message sending.
+5. `lark-cli doctor` or an equivalent check succeeds in your environment.
+6. A dry run succeeds before you remove `--dry-run`.
+
+Install and authenticate `lark-cli` according to its own documentation and your Feishu/Lark tenant's app approval process. Then set the delivery target in `config/config.json`:
 
 ```json
 "recipient": {
@@ -248,6 +259,8 @@ or:
   "id": "oc_xxx"
 }
 ```
+
+A `user` recipient ID usually starts with `ou_...`; a group chat ID usually starts with `oc_...`. The bot must be allowed to message that target. If your tenant requires admin approval for bot scopes, finish that approval first.
 
 Always run `scripts/x_daily_send.sh --dry-run` or `scripts/x_daily_run_once.sh --dry-run` before a real send.
 

@@ -77,8 +77,12 @@ Edit `config/config.json`:
 
 ## Feishu/Lark Delivery
 
+The final report is delivered through a Feishu/Lark bot. `x_daily_send.sh` uploads HTML with `lark-cli drive +upload --as user`, then sends the link with `lark-cli im +messages-send --as bot`.
+
 - `recipient.type = "user"` sends with `lark-cli im +messages-send --as bot --user-id <id>`.
 - `recipient.type = "chat"` sends with `lark-cli im +messages-send --as bot --chat-id <id>`.
+- The bot must be authorized to send messages to the target user or group; for group sends, the bot must be added to the chat.
+- `lark-cli` must be configured for both user Drive upload and bot message sending.
 - Use `scripts/x_daily_send.sh --dry-run` after changing config.
 
 ## launchd
