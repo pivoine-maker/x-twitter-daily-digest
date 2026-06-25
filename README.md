@@ -4,6 +4,10 @@ Collect recent posts from a list of X/Twitter accounts, ask Claude to produce an
 
 This repository is a self-contained Claude Code plugin-style automation project. It includes the X/Twitter collector, Claude analysis scripts, Feishu/Lark delivery scripts, and optional macOS `launchd` scheduling.
 
+## Demo
+
+View the public HTML demo: https://pivoine-maker.github.io/x-twitter-daily-digest/
+
 > **Important:** This project uses X.com's web GraphQL endpoints with your own browser cookie. X may change or rate-limit these endpoints at any time. Use responsibly, respect X's terms and rate limits, and do not share your cookie.
 
 ## What it does
