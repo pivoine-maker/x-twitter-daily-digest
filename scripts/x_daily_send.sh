@@ -12,7 +12,7 @@ WORKDIR=$(json_get workdir)
 PREFIX=$(json_get prefix)
 DAYS=$(json_get days)
 RECIPIENT_TYPE=$(json_get recipient.type)
-RECIPIENT_ID=$(json_get recipient.id)
+RECIPIENT_ID=$(json_get_default recipient.id "")
 LOGDIR="${WORKDIR}/logs"
 STATEDIR="${WORKDIR}/state"
 mkdir -p "$LOGDIR" "$STATEDIR"
@@ -148,7 +148,9 @@ fail_alert() {
   local reason="$2"
   local message="X Daily Digest 失败告警\n\n日期：${TODAY}\n阶段：${phase}\n原因：${reason}\n日志：${LOG}\n\n已按安全规则停止发送 digest/analysis 文件，避免推送旧数据或半成品。"
   echo "$message"
-  send_text "$message"
+  if [[ "$RECIPIENT_TYPE" != "none" ]]; then
+    send_text "$message"
+  fi
   write_state failed "${phase}: ${reason}"
 }
 
@@ -192,6 +194,15 @@ fail_alert() {
   if [[ ! -s "$ANALYSIS_HTML" || ! -s "$ANALYSIS_HTML_LATEST" ]]; then
     fail_alert analysis "analysis html missing/empty"
     exit 1
+  fi
+
+  if [[ "$RECIPIENT_TYPE" == "none" ]]; then
+    echo "recipient.type=none; skipping Feishu/Lark upload and bot send"
+    echo "local analysis markdown: $ANALYSIS_MD"
+    echo "local analysis html: $ANALYSIS_HTML_LATEST"
+    write_state success ""
+    echo "[$(date '+%Y-%m-%d %H:%M:%S %z')] finished x daily digest local-only run: $ANALYSIS_HTML_LATEST"
+    exit 0
   fi
 
   html_url=$(upload_html_to_drive "$ANALYSIS_HTML_LATEST")

@@ -40,8 +40,8 @@ This repository is a self-contained Claude Code plugin-style automation project.
 - Python packages in `requirements.txt`:
   - `requests`
 - Claude Code CLI installed and logged in.
-- `lark-cli` configured for Feishu/Lark upload and bot messaging.
 - An authenticated X.com browser cookie for best collection results.
+- Optional: `lark-cli` plus a Feishu/Lark bot if you want automatic delivery. Without Feishu/Lark, the tool still writes local Markdown/HTML reports.
 
 Install Python dependencies:
 
@@ -85,6 +85,8 @@ Run for real after the dry run succeeds:
 scripts/x_daily_run_once.sh
 ```
 
+By default, `recipient.type` is `none`, so the real run only writes local Markdown/HTML reports under `workdir/` and does not require Feishu/Lark. Configure Feishu/Lark only if you want bot delivery.
+
 ## Configuration
 
 Copy the example config first:
@@ -106,8 +108,8 @@ The default example uses paths relative to the repository root:
   "retry_wait": 180,
   "prefix": "x_recent_posts_daily",
   "recipient": {
-    "type": "user",
-    "id": "ou_xxx_or_oc_xxx"
+    "type": "none",
+    "id": ""
   },
   "analysis": {
     "backend": "cli",
@@ -136,8 +138,8 @@ Key fields:
 - `max_pages`: max timeline pages fetched per account.
 - `sleep`: delay between accounts.
 - `retry_wait`: delay after rate-limit errors.
-- `recipient.type`: `user` or `chat`.
-- `recipient.id`: Feishu/Lark `ou_...` user ID or `oc_...` chat ID.
+- `recipient.type`: `none` for local-only reports, `user` or `chat` for Feishu/Lark bot delivery.
+- `recipient.id`: empty when `recipient.type = "none"`; Feishu/Lark `ou_...` user ID or `oc_...` chat ID when delivery is enabled.
 - `analysis.backend`: `cli` by default. `api` is optional for advanced users.
 - `claude.command`: Claude Code CLI command, usually `claude`.
 - `claude.model`: Claude model ID used by the analyzer.
@@ -248,16 +250,25 @@ Then set:
 "claude": { "auth_env_file": "./workdir/anthropic.env" }
 ```
 
-## Feishu/Lark setup
+## Feishu/Lark setup optional
 
-The final report is delivered through a Feishu/Lark bot. This is not optional if you use `x_daily_send.sh` or `x_daily_run_once.sh`: the sender uploads the generated HTML report to Drive, then sends the Drive link through the bot.
+You do **not** need Feishu/Lark to use this project. The default config is:
 
-This project uses `lark-cli` for two different identities:
+```json
+"recipient": {
+  "type": "none",
+  "id": ""
+}
+```
+
+In this mode, `x_daily_run_once.sh` still runs collection and Claude analysis, then writes local Markdown/HTML reports under `workdir/`. It skips Drive upload and bot messaging.
+
+If you want automatic Feishu/Lark delivery, set `recipient.type` to `user` or `chat` and configure `lark-cli`. Delivery uses two different identities:
 
 - `lark-cli drive +upload --as user` uploads the HTML report to Drive as the authenticated user.
 - `lark-cli im +messages-send --as bot` sends the final link message as your Feishu/Lark bot.
 
-Before running a real send, make sure all of the following are true:
+Before enabling real delivery, make sure all of the following are true:
 
 1. You have created or selected a Feishu/Lark custom app / bot.
 2. The bot has permission to send messages to the target user or chat.

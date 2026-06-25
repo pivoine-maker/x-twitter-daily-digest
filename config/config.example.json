@@ -8,8 +8,8 @@
   "retry_wait": 180,
   "prefix": "x_recent_posts_daily",
   "recipient": {
-    "type": "user",
-    "id": "ou_xxx_or_oc_xxx"
+    "type": "none",
+    "id": ""
   },
   "analysis": {
     "backend": "cli",

@@ -41,8 +41,8 @@ Edit `config/config.json`:
 - `input`: Markdown/text file containing X handles.
 - `cookie_file`: file containing the X cookie header; never print its contents.
 - `days`, `max_pages`, `sleep`, `retry_wait`, `prefix`: collection controls.
-- `recipient.type`: `user` or `chat`.
-- `recipient.id`: Feishu/Lark `ou_...` user ID or `oc_...` chat ID.
+- `recipient.type`: `none` for local-only reports, `user` or `chat` for optional Feishu/Lark bot delivery.
+- `recipient.id`: empty for `none`; Feishu/Lark `ou_...` user ID or `oc_...` chat ID when delivery is enabled.
 - `analysis.backend`: `cli` by default; `api` is optional for advanced users.
 - `analysis.max_tokens`, `analysis.effort`: API backend output/depth controls; CLI backend ignores these.
 - `claude.command`: Claude Code CLI path for `analysis.backend = cli`.
@@ -73,12 +73,15 @@ Edit `config/config.json`:
 1. Verifies today's collection state is successful.
 2. Runs analysis.
 3. Verifies today's analysis state is successful.
-4. Uploads the latest HTML report to Feishu/Lark Drive and sends the link.
-5. On any failure, sends only a text alert and does not send stale or partial files.
+4. If `recipient.type = "none"`, skips delivery and leaves local HTML/Markdown reports in the workdir.
+5. If delivery is enabled, uploads the latest HTML report to Feishu/Lark Drive and sends the link.
+6. On any failure, sends only a text alert when delivery is enabled and never sends stale or partial files.
 
 ## Feishu/Lark Delivery
 
-The final report is delivered through a Feishu/Lark bot. `x_daily_send.sh` uploads HTML with `lark-cli drive +upload --as user`, then sends the link with `lark-cli im +messages-send --as bot`.
+Feishu/Lark is optional. With `recipient.type = "none"`, `x_daily_send.sh` performs local-only output and does not require `lark-cli`.
+
+To enable bot delivery, set `recipient.type` to `user` or `chat`. `x_daily_send.sh` uploads HTML with `lark-cli drive +upload --as user`, then sends the link with `lark-cli im +messages-send --as bot`.
 
 - `recipient.type = "user"` sends with `lark-cli im +messages-send --as bot --user-id <id>`.
 - `recipient.type = "chat"` sends with `lark-cli im +messages-send --as bot --chat-id <id>`.

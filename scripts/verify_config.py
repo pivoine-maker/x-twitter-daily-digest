@@ -54,10 +54,11 @@ def main():
     auth_env = config.get("claude", {}).get("auth_env_file") or ""
     auth_env_path = resolve_path(auth_env) if auth_env else None
 
-    if config["recipient"].get("type") not in {"user", "chat"}:
-        return fail('recipient.type must be "user" or "chat"')
-    if not config["recipient"].get("id") or config["recipient"].get("id") == "ou_xxx_or_oc_xxx":
-        return fail("recipient.id must be set to a real Feishu/Lark user ID or chat ID")
+    recipient_type = config["recipient"].get("type")
+    if recipient_type not in {"none", "user", "chat"}:
+        return fail('recipient.type must be "none", "user", or "chat"')
+    if recipient_type != "none" and (not config["recipient"].get("id") or config["recipient"].get("id") == "ou_xxx_or_oc_xxx"):
+        return fail("recipient.id must be set to a real Feishu/Lark user ID or chat ID when recipient.type is not none")
     if config["analysis"].get("backend") not in {"api", "cli"}:
         return fail('analysis.backend must be "api" or "cli"')
 
@@ -65,6 +66,7 @@ def main():
     print(f"workdir: {workdir}")
     print(f"input: {input_path} ({'exists' if input_path.exists() else 'missing'})")
     print(f"cookie_file: {cookie_path} ({'exists' if cookie_path.exists() else 'missing'})")
+    print(f"delivery: {recipient_type}")
     if auth_env_path:
         print(f"claude.auth_env_file: {auth_env_path} ({'exists' if auth_env_path.exists() else 'missing'})")
     print("No secret values were printed.")
