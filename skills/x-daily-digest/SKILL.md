@@ -11,6 +11,7 @@ This plugin owns a self-contained daily X/Twitter digest automation.
 
 - Plugin root: repository root.
 - Config: `config/config.json` copied from `config/config.example.json`.
+- Default account list: `examples/handles.md`, copied by `scripts/setup.sh` to `<workdir>/handles.md` on first run.
 - Runtime workdir: configured by `workdir`, default `./workdir`.
 - State: `<workdir>/state/latest_collect.json`, `<workdir>/state/latest_analysis.json`, `<workdir>/state/latest_send.json`.
 - Logs: `<workdir>/logs/`.

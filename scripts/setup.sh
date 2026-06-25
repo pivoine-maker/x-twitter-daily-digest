@@ -16,14 +16,8 @@ else
 fi
 
 if [[ ! -f "${WORKDIR}/handles.md" ]]; then
-  cat > "${WORKDIR}/handles.md" <<'EOF'
-# X/Twitter accounts to monitor
-
-@OpenAI
-@AnthropicAI
-@claudeai
-EOF
-  echo "Created workdir/handles.md"
+  cp "${PLUGIN_ROOT}/examples/handles.md" "${WORKDIR}/handles.md"
+  echo "Created workdir/handles.md from examples/handles.md"
 else
   echo "workdir/handles.md already exists; leaving it unchanged"
 fi
@@ -55,5 +49,5 @@ echo "Next steps:"
 echo "1. Edit config/config.json"
 echo "2. Put your X cookie header in workdir/x_cookie_header.txt"
 echo "3. Put your Anthropic API key in workdir/anthropic.env"
-echo "4. Add accounts to workdir/handles.md"
+echo "4. Review or edit the default accounts in workdir/handles.md"
 echo "5. Run: scripts/x_daily_run_once.sh --dry-run"

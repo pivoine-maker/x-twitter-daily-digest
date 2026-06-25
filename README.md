@@ -19,6 +19,7 @@ This repository is a self-contained Claude Code plugin-style automation project.
 
 - `.claude-plugin/plugin.json` — Claude Code plugin manifest.
 - `config/config.example.json` — safe example config. Copy to `config/config.json` locally.
+- `examples/handles.md` — default account list used to initialize `workdir/handles.md`.
 - `prompts/daily_analysis_prompt.md` — Claude analysis instructions.
 - `scripts/x_recent_posts_collect.py` — bundled X/Twitter recent-post collector.
 - `scripts/x_daily_collect.sh` — run collection and write state.
@@ -58,11 +59,11 @@ python3 -m pip install -r requirements.txt
 scripts/setup.sh
 ```
 
-Then edit the generated local files:
+`scripts/setup.sh` copies the bundled default account list from `examples/handles.md` to `workdir/handles.md`. Then edit the generated local files:
 
 ```text
 config/config.json
-workdir/handles.md
+workdir/handles.md        # prefilled from examples/handles.md; review/delete/add accounts as needed
 workdir/x_cookie_header.txt
 workdir/anthropic.env
 ```
@@ -147,7 +148,9 @@ Key fields:
 
 ## Add accounts
 
-Edit `workdir/handles.md`:
+This repository includes a default account list in `examples/handles.md` covering AI labs, researchers, robotics, generative video, and related builders. `scripts/setup.sh` copies it to `workdir/handles.md` on first run.
+
+Edit `workdir/handles.md` to remove accounts you do not care about or add your own:
 
 ```markdown
 # Accounts to monitor
@@ -158,7 +161,7 @@ Edit `workdir/handles.md`:
 @sama
 ```
 
-The collector extracts unique `@handles` from the file.
+The collector extracts unique `@handles` from the file. Large lists are more likely to hit X rate limits, so reduce the list or increase `sleep` / `retry_wait` if collection is slow.
 
 ## How to get your X/Twitter cookie
 
