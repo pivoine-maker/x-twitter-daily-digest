@@ -52,7 +52,7 @@ python3 -m pip install -r requirements.txt
 ## Quick start
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_OWNER/x-twitter-daily-digest.git
+git clone https://github.com/pivoine-maker/x-twitter-daily-digest.git
 cd x-twitter-daily-digest
 python3 -m pip install -r requirements.txt
 scripts/setup.sh
