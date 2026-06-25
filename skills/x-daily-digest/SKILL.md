@@ -1,0 +1,106 @@
+---
+name: x-daily-digest
+description: Use when maintaining the X/Twitter daily digest automation that collects posts, generates Claude analysis, and pushes results to Feishu/Lark.
+---
+
+# X Daily Digest
+
+This plugin owns a self-contained daily X/Twitter digest automation.
+
+## Files
+
+- Plugin root: repository root.
+- Config: `config/config.json` copied from `config/config.example.json`.
+- Runtime workdir: configured by `workdir`, default `./workdir`.
+- State: `<workdir>/state/latest_collect.json`, `<workdir>/state/latest_analysis.json`, `<workdir>/state/latest_send.json`.
+- Logs: `<workdir>/logs/`.
+
+## Commands
+
+Run from the plugin root:
+
+```bash
+scripts/setup.sh
+scripts/verify_config.py
+scripts/x_daily_collect.sh
+scripts/x_daily_analyze.sh
+scripts/x_daily_send.sh --dry-run
+scripts/x_daily_send.sh
+scripts/x_daily_run_once.sh --dry-run
+scripts/x_daily_run_once.sh
+scripts/install-launchd.sh
+scripts/uninstall-launchd.sh
+```
+
+## Configuration
+
+Edit `config/config.json`:
+
+- `workdir`: output, state, and log directory.
+- `input`: Markdown/text file containing X handles.
+- `cookie_file`: file containing the X cookie header; never print its contents.
+- `days`, `max_pages`, `sleep`, `retry_wait`, `prefix`: collection controls.
+- `recipient.type`: `user` or `chat`.
+- `recipient.id`: Feishu/Lark `ou_...` user ID or `oc_...` chat ID.
+- `analysis.backend`: `api` by default; use `cli` only when intentionally depending on Claude Code CLI login.
+- `analysis.max_tokens`, `analysis.effort`: Claude API analysis output/depth controls.
+- `claude.command`: Claude Code CLI path for `analysis.backend = cli`.
+- `claude.model`: Claude model ID; default to `claude-opus-4-8`.
+- `claude.auth_env_file`: optional env file sourced before analysis; use it for `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` in launchd jobs.
+- `schedule.collect`: local launchd time. The scheduler runs collect -> analyze -> send in one job.
+
+## Daily Flow
+
+`x_daily_collect.sh`:
+
+1. Reads `config/config.json`.
+2. Ensures `workdir`, `logs`, and `state` directories exist.
+3. Runs the bundled collector at `scripts/x_recent_posts_collect.py`.
+4. Produces current Markdown and raw JSON outputs in the workdir.
+5. Writes `<workdir>/state/latest_collect.json` with status and paths.
+
+`x_daily_analyze.sh`:
+
+1. Verifies the digest Markdown and raw JSON are present.
+2. Calls the configured analysis backend: Anthropic API by default, Claude CLI only if `analysis.backend = cli`.
+3. Uses `prompts/daily_analysis_prompt.md`.
+4. Writes `<workdir>/<prefix>_analysis_YYYYMMDD.md`, `<workdir>/<prefix>_analysis_latest.md`, and HTML equivalents.
+5. Writes `<workdir>/state/latest_analysis.json`.
+
+`x_daily_send.sh`:
+
+1. Verifies today's collection state is successful.
+2. Runs analysis.
+3. Verifies today's analysis state is successful.
+4. Uploads the latest HTML report to Feishu/Lark Drive and sends the link.
+5. On any failure, sends only a text alert and does not send stale or partial files.
+
+## Feishu/Lark Delivery
+
+- `recipient.type = "user"` sends with `lark-cli im +messages-send --as bot --user-id <id>`.
+- `recipient.type = "chat"` sends with `lark-cli im +messages-send --as bot --chat-id <id>`.
+- Use `scripts/x_daily_send.sh --dry-run` after changing config.
+
+## launchd
+
+`install-launchd.sh` installs:
+
+- `io.github.x-twitter-daily-digest.collect`
+
+`uninstall-launchd.sh` removes that job and its plist. It leaves data, logs, and config untouched.
+
+## Diagnostics
+
+- Check `state/latest_collect.json`, `state/latest_analysis.json`, and `state/latest_send.json` first.
+- Then inspect the `log_path` recorded in the failing state file.
+- Check `launchd_collect.err.log` for scheduler-level errors.
+- If collection fails, verify `input`, `cookie_file`, and X rate-limit status.
+- If analysis fails, verify `analysis.backend`, `claude.auth_env_file`/Anthropic credentials, model access, and that digest/raw files are non-empty.
+- If sending fails, run `lark-cli doctor` and verify bot/user permissions.
+
+## Safety
+
+- Do not print X cookie contents.
+- Do not send digest or analysis if today's collect/analysis state is missing or failed.
+- Do not silently reuse previous successful outputs.
+- Prefer `--dry-run` before real sends after any config or script change.

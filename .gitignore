@@ -1,0 +1,28 @@
+# Local runtime config and secrets
+config/config.json
+workdir/
+*.env
+*_cookie*.txt
+
+# Runtime outputs
+logs/
+state/
+*.log
+x_recent_posts*_raw.json
+x_recent_posts*_汇总*.md
+x_recent_posts*_analysis_*.md
+x_recent_posts*_analysis_*.html
+x_recent_posts*_analysis_latest.md
+x_recent_posts*_analysis_latest.html
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# macOS / editors
+.DS_Store
+.vscode/
+.idea/

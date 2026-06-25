@@ -1,0 +1,29 @@
+{
+  "workdir": "./workdir",
+  "input": "./workdir/handles.md",
+  "cookie_file": "./workdir/x_cookie_header.txt",
+  "days": 1,
+  "max_pages": 6,
+  "sleep": 1.5,
+  "retry_wait": 180,
+  "prefix": "x_recent_posts_daily",
+  "recipient": {
+    "type": "user",
+    "id": "ou_xxx_or_oc_xxx"
+  },
+  "analysis": {
+    "backend": "api",
+    "max_tokens": 16000,
+    "effort": "high"
+  },
+  "claude": {
+    "command": "claude",
+    "model": "claude-opus-4-8",
+    "timeout_seconds": 3600,
+    "auth_env_file": "./workdir/anthropic.env"
+  },
+  "schedule": {
+    "collect": { "hour": 8, "minute": 17 },
+    "send": { "hour": 8, "minute": 17 }
+  }
+}

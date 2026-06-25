@@ -1,0 +1,356 @@
+# X/Twitter Daily Digest for Claude
+
+Collect recent posts from a list of X/Twitter accounts, ask Claude to produce an evidence-oriented Chinese intelligence report, render it as Markdown + single-file HTML, and send the result to Feishu/Lark.
+
+This repository is a self-contained Claude Code plugin-style automation project. It includes the X/Twitter collector, Claude analysis scripts, Feishu/Lark delivery scripts, and optional macOS `launchd` scheduling.
+
+> **Important:** This project uses X.com's web GraphQL endpoints with your own browser cookie. X may change or rate-limit these endpoints at any time. Use responsibly, respect X's terms and rate limits, and do not share your cookie.
+
+## What it does
+
+1. Reads `@handles` from a Markdown/text file.
+2. Collects each account's recent public posts from X/Twitter.
+3. Writes a raw JSON file and a Markdown digest.
+4. Sends the digest + raw JSON to Claude for a Chinese evidence-oriented analysis report.
+5. Renders the report to Markdown and HTML.
+6. Uploads the HTML to Feishu/Lark Drive and sends the link to a user or chat.
+
+## Repository layout
+
+- `.claude-plugin/plugin.json` — Claude Code plugin manifest.
+- `config/config.example.json` — safe example config. Copy to `config/config.json` locally.
+- `prompts/daily_analysis_prompt.md` — Claude analysis instructions.
+- `scripts/x_recent_posts_collect.py` — bundled X/Twitter recent-post collector.
+- `scripts/x_daily_collect.sh` — run collection and write state.
+- `scripts/x_daily_analyze_api.py` — Anthropic API analysis backend.
+- `scripts/x_daily_analyze.sh` — generate Markdown + HTML analysis.
+- `scripts/x_daily_send.sh` — validate today's outputs, upload HTML, and send Feishu/Lark link.
+- `scripts/x_daily_run_once.sh` — run collection, analysis, and send once.
+- `scripts/install-launchd.sh` — install a macOS daily scheduled job.
+- `scripts/uninstall-launchd.sh` — remove the scheduled job.
+- `scripts/setup.sh` — create local config and workdir placeholders.
+- `scripts/verify_config.py` — validate local config without printing secrets.
+- `skills/x-daily-digest/SKILL.md` — Claude Code skill metadata/instructions.
+
+## Requirements
+
+- macOS or Linux shell environment. `launchd` scheduling is macOS-only.
+- Python 3.10+.
+- Python packages in `requirements.txt`:
+  - `requests`
+  - `anthropic`
+- `lark-cli` configured for Feishu/Lark upload and bot messaging.
+- An Anthropic API key, unless you intentionally use the Claude CLI backend.
+- An authenticated X.com browser cookie for best collection results.
+
+Install Python dependencies:
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+## Quick start
+
+```bash
+git clone https://github.com/YOUR_GITHUB_OWNER/x-twitter-daily-digest.git
+cd x-twitter-daily-digest
+python3 -m pip install -r requirements.txt
+scripts/setup.sh
+```
+
+Then edit the generated local files:
+
+```text
+config/config.json
+workdir/handles.md
+workdir/x_cookie_header.txt
+workdir/anthropic.env
+```
+
+Validate config:
+
+```bash
+scripts/verify_config.py
+```
+
+Run a safe end-to-end dry run:
+
+```bash
+scripts/x_daily_run_once.sh --dry-run
+```
+
+Run for real after the dry run succeeds:
+
+```bash
+scripts/x_daily_run_once.sh
+```
+
+## Configuration
+
+Copy the example config first:
+
+```bash
+cp config/config.example.json config/config.json
+```
+
+The default example uses paths relative to the repository root:
+
+```json
+{
+  "workdir": "./workdir",
+  "input": "./workdir/handles.md",
+  "cookie_file": "./workdir/x_cookie_header.txt",
+  "days": 1,
+  "max_pages": 6,
+  "sleep": 1.5,
+  "retry_wait": 180,
+  "prefix": "x_recent_posts_daily",
+  "recipient": {
+    "type": "user",
+    "id": "ou_xxx_or_oc_xxx"
+  },
+  "analysis": {
+    "backend": "api",
+    "max_tokens": 16000,
+    "effort": "high"
+  },
+  "claude": {
+    "command": "claude",
+    "model": "claude-opus-4-8",
+    "timeout_seconds": 3600,
+    "auth_env_file": "./workdir/anthropic.env"
+  },
+  "schedule": {
+    "collect": { "hour": 8, "minute": 17 },
+    "send": { "hour": 8, "minute": 17 }
+  }
+}
+```
+
+Key fields:
+
+- `workdir`: where runtime files, logs, state, and reports are written.
+- `input`: Markdown/text file containing X handles such as `@OpenAI`.
+- `cookie_file`: file containing your X.com `Cookie` request header value.
+- `days`: lookback window.
+- `max_pages`: max timeline pages fetched per account.
+- `sleep`: delay between accounts.
+- `retry_wait`: delay after rate-limit errors.
+- `recipient.type`: `user` or `chat`.
+- `recipient.id`: Feishu/Lark `ou_...` user ID or `oc_...` chat ID.
+- `analysis.backend`: `api` or `cli`.
+- `claude.model`: Claude model ID used by the analyzer.
+- `claude.auth_env_file`: environment file containing `ANTHROPIC_API_KEY`.
+- `schedule.collect`: daily macOS `launchd` time. The current scheduler runs collect → analyze → send as one job.
+
+`config/config.json` and `workdir/` are intentionally ignored by Git.
+
+## Add accounts
+
+Edit `workdir/handles.md`:
+
+```markdown
+# Accounts to monitor
+
+@OpenAI
+@AnthropicAI
+@claudeai
+@sama
+```
+
+The collector extracts unique `@handles` from the file.
+
+## How to get your X/Twitter cookie
+
+The collector works much better with an authenticated X.com cookie. The cookie lets the script make the same kind of web requests your browser makes.
+
+### Chrome / Edge
+
+1. Open <https://x.com/> and make sure you are logged in.
+2. Open Developer Tools: `Option + Command + I` on macOS, or `F12` / `Ctrl + Shift + I` on Windows/Linux.
+3. Go to the **Network** tab.
+4. Refresh the page.
+5. Click a request to `x.com` or `api.x.com`, preferably a GraphQL request under `/i/api/graphql/...`.
+6. In **Headers** → **Request Headers**, find the `Cookie` header.
+7. Copy the entire cookie value after `Cookie:`.
+8. Paste it into `workdir/x_cookie_header.txt` as one line.
+9. Restrict permissions:
+
+```bash
+chmod 600 workdir/x_cookie_header.txt
+```
+
+### Safari
+
+1. Enable **Develop** menu: Safari Settings → Advanced → Show features for web developers.
+2. Open <https://x.com/> and log in.
+3. Open Web Inspector → Network.
+4. Refresh the page.
+5. Select a request to `x.com` / `api.x.com`.
+6. Copy the full `Cookie` request header value into `workdir/x_cookie_header.txt`.
+
+### Cookie safety
+
+- Treat this cookie like a password.
+- Never commit it.
+- Never paste it into issues, logs, screenshots, or chat.
+- If leaked, log out of X sessions or rotate/revoke the session from X account settings.
+- The scripts never intentionally print cookie contents.
+
+You can force guest mode with an empty `cookie_file`, but guest mode is often more rate-limited and incomplete.
+
+## Anthropic / Claude setup
+
+Default backend is `analysis.backend = "api"`, using the official Anthropic Python SDK. Create `workdir/anthropic.env`:
+
+```bash
+ANTHROPIC_API_KEY=REPLACE_WITH_YOUR_ANTHROPIC_API_KEY
+```
+
+Then:
+
+```bash
+chmod 600 workdir/anthropic.env
+```
+
+The script also accepts `ANTHROPIC_AUTH_TOKEN`, but a static API key is better for unattended jobs.
+
+If you prefer Claude Code CLI instead of the API, set:
+
+```json
+"analysis": { "backend": "cli" },
+"claude": { "command": "claude" }
+```
+
+CLI mode depends on your local Claude Code login/session and is less suitable for `launchd` jobs.
+
+## Feishu/Lark setup
+
+This project uses `lark-cli` for:
+
+- Uploading the HTML report to Drive as the current user.
+- Sending a link message as a bot to a user or chat.
+
+Install and authenticate `lark-cli` according to its own documentation. Then set in `config/config.json`:
+
+```json
+"recipient": {
+  "type": "user",
+  "id": "ou_xxx"
+}
+```
+
+or:
+
+```json
+"recipient": {
+  "type": "chat",
+  "id": "oc_xxx"
+}
+```
+
+Always run `scripts/x_daily_send.sh --dry-run` or `scripts/x_daily_run_once.sh --dry-run` before a real send.
+
+## Manual commands
+
+From the repo root:
+
+```bash
+scripts/x_daily_collect.sh
+scripts/x_daily_analyze.sh
+scripts/x_daily_send.sh --dry-run
+scripts/x_daily_send.sh
+scripts/x_daily_run_once.sh --dry-run
+scripts/x_daily_run_once.sh
+```
+
+## Scheduling with launchd on macOS
+
+Install a daily job:
+
+```bash
+scripts/install-launchd.sh
+```
+
+Remove it:
+
+```bash
+scripts/uninstall-launchd.sh
+```
+
+The installed job label is:
+
+```text
+io.github.x-twitter-daily-digest.collect
+```
+
+The scheduler runs `scripts/x_daily_run_once.sh`, so collection, analysis, and send happen in a single daily job.
+
+## Runtime files
+
+With the default config, runtime files are under `workdir/`:
+
+- `state/latest_collect.json`
+- `state/latest_analysis.json`
+- `state/latest_send.json`
+- `logs/*.log`
+- `x_recent_posts_daily_近1天汇总.md`
+- `x_recent_posts_daily_raw.json`
+- `x_recent_posts_daily_analysis_YYYYMMDD.md`
+- `x_recent_posts_daily_analysis_YYYYMMDD.html`
+- `x_recent_posts_daily_analysis_latest.md`
+- `x_recent_posts_daily_analysis_latest.html`
+
+## Safety rules built into the flow
+
+- Cookie contents are not printed.
+- Send flow only sends when today's collection and analysis both succeeded.
+- Failures send only a text alert and do not reuse old digest/analysis files.
+- `--dry-run` avoids real Feishu/Lark sends and Drive uploads.
+- Local config, runtime files, cookies, and env files are ignored by Git.
+
+## Troubleshooting
+
+### Collection is slow or incomplete
+
+X can rate-limit heavily. Try:
+
+- Reduce the number of accounts.
+- Increase `sleep` and `retry_wait`.
+- Lower `max_pages`.
+- Use a fresh authenticated cookie.
+- Run at a less busy time.
+
+The raw JSON records per-account statuses, including `rate_limited` errors.
+
+### Analysis fails
+
+Check:
+
+- `workdir/state/latest_analysis.json`
+- the `log_path` in that state file
+- `workdir/anthropic.env`
+- model access for `claude.model`
+- whether `anthropic` is installed
+
+### Send fails
+
+Check:
+
+- `workdir/state/latest_send.json`
+- the `log_path` in that state file
+- `lark-cli doctor`
+- bot permissions
+- user/chat ID correctness
+
+## Development checks
+
+```bash
+zsh -n scripts/*.sh
+python3 -m py_compile scripts/*.py
+python3 scripts/test_html_integration.py
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

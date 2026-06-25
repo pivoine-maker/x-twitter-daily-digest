@@ -1,0 +1,8 @@
+{
+  "name": "x-daily-digest",
+  "version": "0.2.0",
+  "description": "Daily X/Twitter posts collection, Claude analysis, and Feishu/Lark delivery automation.",
+  "author": {
+    "name": "x-twitter-daily-digest contributors"
+  }
+}
