@@ -1,8 +1,19 @@
 # X/Twitter Daily Digest for Claude
 
-Collect recent posts from a list of X/Twitter accounts, ask Claude to produce an evidence-oriented Chinese intelligence report, render it as Markdown + single-file HTML, and send the result to Feishu/Lark.
+X/Twitter Daily Digest is a **daily scheduled intelligence digest** for the X accounts you care about most. It collects recent posts from your chosen first-hand sources, asks Claude to organize the signal, cross-check claims across accounts, surface disagreements or weak evidence, and produce a critical Chinese analysis report instead of a simple link dump.
 
-This repository is a self-contained Claude Code plugin-style automation project. It is designed to run as a **daily scheduled task**: collect posts, analyze them, render the report, and optionally deliver it to Feishu/Lark automatically. It includes the X/Twitter collector, Claude analysis scripts, Feishu/Lark delivery scripts, and macOS `launchd` scheduling helpers.
+The project is built for people who follow primary-source builders, researchers, labs, founders, journalists, and niche experts on X. Each daily run turns a noisy timeline into a structured brief: what happened, who said it, which claims are well-supported, where the evidence is thin, and what deserves follow-up. The result is rendered as Markdown + single-file HTML and can optionally be delivered to Feishu/Lark.
+
+Highlights:
+
+- **Daily scheduled monitoring**: install the macOS `launchd` job once and generate a fresh digest automatically every day.
+- **First-hand source focus**: maintain a simple Markdown list of X handles so the collector tracks the accounts you actually trust or want to watch.
+- **Evidence-oriented analysis**: the Claude prompt asks for source-aware summaries, critical viewpoints, evidence strength, and open questions.
+- **Cross-account synthesis**: posts are grouped into a coherent report so related claims, product updates, and debates are easier to compare.
+- **Local-first workflow**: raw JSON, Markdown, HTML, logs, and state stay under `workdir/` for auditability and debugging.
+- **Optional delivery**: keep reports local by default, or upload the HTML and send a Feishu/Lark link when bot delivery is configured.
+
+This repository is a self-contained Claude Code plugin-style automation project. It includes the X/Twitter collector, Claude analysis scripts, Feishu/Lark delivery scripts, and macOS `launchd` scheduling helpers.
 
 ## Demo
 
